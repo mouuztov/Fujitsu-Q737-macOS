@@ -17,6 +17,51 @@ function getHelperPath() {
     return "/Applications/FujitsuTabBar.app/Contents/Resources/sys_helper.py";
 }
 
+function getDaemonPath() {
+    try {
+        var bp = ObjC.unwrap($.NSBundle.mainBundle.bundlePath);
+        if (bp && bp.length > 0) {
+            var p = bp + "/Contents/MacOS/fujitsu_daemon";
+            if ($.NSFileManager.defaultManager.fileExistsAtPath($(p))) {
+                return p;
+            }
+        }
+    } catch (e) {}
+    return "/Applications/FujitsuTabBar.app/Contents/MacOS/fujitsu_daemon";
+}
+
+function startNativeDaemon() {
+    try {
+        var dp = getDaemonPath();
+        if (!$.NSFileManager.defaultManager.fileExistsAtPath($(dp))) return;
+        // Terminate any stale instance first
+        runTask("/usr/bin/killall", ["fujitsu_daemon"], true);
+        var task = $.NSTask.alloc.init;
+        task.executableURL = $.NSURL.fileURLWithPath($(dp));
+        task.launchAndReturnError($());
+        ui.daemonTask = task;
+    } catch (e) {}
+}
+
+function stopNativeDaemon() {
+    try {
+        if (ui.daemonTask) {
+            ui.daemonTask.terminate;
+            ui.daemonTask = null;
+        }
+        runTask("/usr/bin/killall", ["fujitsu_daemon"], false);
+    } catch (e) {}
+}
+
+function readIshOrientationFast() {
+    // Zero-fork in-memory read of /tmp/fujitsu_ish_rot written by native fujitsu_daemon
+    try {
+        var s = $.NSString.stringWithContentsOfFileEncodingError($("/tmp/fujitsu_ish_rot"), $.NSUTF8StringEncoding, $());
+        if (s && !s.isNil) return ObjC.unwrap(s).trim();
+    } catch (e) {}
+    return "";
+}
+
 // Pure Cocoa NSTask runner (100% safe inside ObjC NSButton callbacks!)
 function runTask(bin, args, waitForOutput) {
     try {
@@ -75,6 +120,8 @@ var state = {
     autoSwapMacOSK: true,      // Desktop=Fujitsu KB, LockScreen=Mac OSK (persisted)
     autoRotate: true,          // Auto-Rotate via IntelISH.kext (persisted)
     dockSize: "M",             // Button bar size: "S" | "M" | "L" | "XL" (persisted)
+    penBtn1Action: "rightclick", // Wacom Pen Side Button 1: rightclick | undo | keyboard | escape
+    penBtn2Action: "undo",       // Wacom Pen Side Button 2: undo | rightclick | keyboard | screenshot
     ishPendingRot: -1,
     ishStableCount: 0,
     lastPhysTs: 0
@@ -98,7 +145,8 @@ var ui = {
     dockLeftBtn: null,
     dockRightBtn: null,
     axStatusBtn: null,
-    axTimer: null
+    axTimer: null,
+    daemonTask: null
 };
 
 function loadPreferences() {
@@ -114,6 +162,10 @@ function loadPreferences() {
             var dss = ObjC.unwrap(ds);
             if (dss === "S" || dss === "M" || dss === "L" || dss === "XL") state.dockSize = dss;
         }
+        var p1 = defs.stringForKey($("penBtn1Action"));
+        if (p1 && !p1.isNil) state.penBtn1Action = ObjC.unwrap(p1);
+        var p2 = defs.stringForKey($("penBtn2Action"));
+        if (p2 && !p2.isNil) state.penBtn2Action = ObjC.unwrap(p2);
         var pa = defs.stringForKey($("physBtnAction"));
         if (pa && !pa.isNil) {
             var p = ObjC.unwrap(pa);
@@ -149,6 +201,12 @@ function syncPreferenceIndicators() {
     if (ui.menuItems.dockM) ui.menuItems.dockM.state = (state.dockSize === "M") ? 1 : 0;
     if (ui.menuItems.dockL) ui.menuItems.dockL.state = (state.dockSize === "L") ? 1 : 0;
     if (ui.menuItems.dockXL) ui.menuItems.dockXL.state = (state.dockSize === "XL") ? 1 : 0;
+    if (ui.menuItems.pen1RC) ui.menuItems.pen1RC.state = (state.penBtn1Action === "rightclick") ? 1 : 0;
+    if (ui.menuItems.pen1Undo) ui.menuItems.pen1Undo.state = (state.penBtn1Action === "undo") ? 1 : 0;
+    if (ui.menuItems.pen1KB) ui.menuItems.pen1KB.state = (state.penBtn1Action === "keyboard") ? 1 : 0;
+    if (ui.menuItems.pen2Undo) ui.menuItems.pen2Undo.state = (state.penBtn2Action === "undo") ? 1 : 0;
+    if (ui.menuItems.pen2RC) ui.menuItems.pen2RC.state = (state.penBtn2Action === "rightclick") ? 1 : 0;
+    if (ui.menuItems.pen2KB) ui.menuItems.pen2KB.state = (state.penBtn2Action === "keyboard") ? 1 : 0;
 
     // Checkmarks in menu bar
     if (ui.menuItems.sizeS) ui.menuItems.sizeS.state = (state.kbSizePreset === "S") ? 1 : 0;
@@ -643,9 +701,9 @@ ObjC.registerSubclass({
                 if (t !== state.lastTrusted) {
                     updateAccessibilityBadge();
                 }
-                // Check IntelISH.kext accelerometer orientation when Auto-Rotate is enabled
+                // Zero-fork IntelISH orientation check (reads /tmp/fujitsu_ish_rot from native fujitsu_daemon)
                 if (state.autoRotate) {
-                    var info = runHelper("ish", "get", true);
+                    var info = readIshOrientationFast();
                     if (info) {
                         var parts = info.split(":");
                         var samples = parseInt(parts[0], 10);
@@ -779,6 +837,12 @@ ObjC.registerSubclass({
         "menuPhysKB:":       { types: ["void", ["id"]], implementation: function () { state.physBtnAction = "keyboard"; savePreference("physBtnAction", "keyboard"); syncPreferenceIndicators(); } },
         "menuPhysRot:":      { types: ["void", ["id"]], implementation: function () { state.physBtnAction = "rotate"; savePreference("physBtnAction", "rotate"); syncPreferenceIndicators(); } },
         "menuPhysDock:":     { types: ["void", ["id"]], implementation: function () { state.physBtnAction = "dock"; savePreference("physBtnAction", "dock"); syncPreferenceIndicators(); } },
+        "menuPen1RC:":       { types: ["void", ["id"]], implementation: function () { state.penBtn1Action = "rightclick"; savePreference("penBtn1Action", "rightclick"); syncPreferenceIndicators(); } },
+        "menuPen1Undo:":     { types: ["void", ["id"]], implementation: function () { state.penBtn1Action = "undo"; savePreference("penBtn1Action", "undo"); syncPreferenceIndicators(); } },
+        "menuPen1KB:":       { types: ["void", ["id"]], implementation: function () { state.penBtn1Action = "keyboard"; savePreference("penBtn1Action", "keyboard"); syncPreferenceIndicators(); } },
+        "menuPen2Undo:":     { types: ["void", ["id"]], implementation: function () { state.penBtn2Action = "undo"; savePreference("penBtn2Action", "undo"); syncPreferenceIndicators(); } },
+        "menuPen2RC:":       { types: ["void", ["id"]], implementation: function () { state.penBtn2Action = "rightclick"; savePreference("penBtn2Action", "rightclick"); syncPreferenceIndicators(); } },
+        "menuPen2KB:":       { types: ["void", ["id"]], implementation: function () { state.penBtn2Action = "keyboard"; savePreference("penBtn2Action", "keyboard"); syncPreferenceIndicators(); } },
         "menuRotate0:":      { types: ["void", ["id"]], implementation: function () { doRotate(0); } },
         "menuRotate90:":     { types: ["void", ["id"]], implementation: function () { doRotate(90); } },
         "menuRotate180:":    { types: ["void", ["id"]], implementation: function () { doRotate(180); } },
@@ -787,7 +851,7 @@ ObjC.registerSubclass({
         "menuOpenAx:":       { types: ["void", ["id"]], implementation: function () { openAccessibilitySettings(); } },
         "menuReposition:":   { types: ["void", ["id"]], implementation: function () { repositionPanelsNow(); } },
         "repositionPanels:": { types: ["void", ["id"]], implementation: function () { repositionPanelsNow(); } },
-        "menuQuit:":         { types: ["void", ["id"]], implementation: function () { $.NSApplication.sharedApplication.terminate($()); } }
+        "menuQuit:":         { types: ["void", ["id"]], implementation: function () { stopNativeDaemon(); $.NSApplication.sharedApplication.terminate($()); } }
     }
 });
 
@@ -1214,6 +1278,13 @@ function buildStatusMenu() {
     addItem("Tombol Fisik Fujitsu → Putar Layar (+90°)", "menuPhysRot:", "physRot");
     addItem("Tombol Fisik Fujitsu → Toggle Button Bar", "menuPhysDock:", "physDock");
     menu.addItem($.NSMenuItem.separatorItem);
+    addItem("Tombol Pen 1 → Klik Kanan", "menuPen1RC:", "pen1RC");
+    addItem("Tombol Pen 1 → Undo (⌘Z)", "menuPen1Undo:", "pen1Undo");
+    addItem("Tombol Pen 1 → Toggle Keyboard", "menuPen1KB:", "pen1KB");
+    addItem("Tombol Pen 2 → Undo (⌘Z)", "menuPen2Undo:", "pen2Undo");
+    addItem("Tombol Pen 2 → Klik Kanan", "menuPen2RC:", "pen2RC");
+    addItem("Tombol Pen 2 → Toggle Keyboard", "menuPen2KB:", "pen2KB");
+    menu.addItem($.NSMenuItem.separatorItem);
     addItem("Auto-Rotate Otomatis (Intel ISH)", "menuToggleAutoRotate:", "autoRotate");
     addItem("Rotasi 0° (Landscape)", "menuRotate0:");
     addItem("Rotasi 90° (Portrait)", "menuRotate90:");
@@ -1245,6 +1316,7 @@ function initApp() {
     syncPreferenceIndicators();
     setupPhysicalButtonListener();
     setupLockScreenObservers();
+    startNativeDaemon();
     try {
         $.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(
             handler, "onScreenChanged:", $("NSApplicationDidChangeScreenParametersNotification"), $()

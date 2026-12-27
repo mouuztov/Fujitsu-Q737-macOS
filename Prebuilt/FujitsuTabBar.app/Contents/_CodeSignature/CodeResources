@@ -6,7 +6,7 @@
 	<dict>
 		<key>Resources/Scripts/main.scpt</key>
 		<data>
-		fycbDadojP93SjONT40+tywselY=
+		Lqp/UxJcw21mhuSB97KkhjOKWs0=
 		</data>
 		<key>Resources/applet.icns</key>
 		<data>
@@ -23,15 +23,24 @@
 	</dict>
 	<key>files2</key>
 	<dict>
+		<key>MacOS/fujitsu_daemon</key>
+		<dict>
+			<key>cdhash</key>
+			<data>
+			/Ud68u8THrhcMmods7G2tCa6Gh8=
+			</data>
+			<key>requirement</key>
+			<string>cdhash H"fd477af2ef131eb85c326a1db3b1b6b426ba1a1f"</string>
+		</dict>
 		<key>Resources/Scripts/main.scpt</key>
 		<dict>
 			<key>hash</key>
 			<data>
-			fycbDadojP93SjONT40+tywselY=
+			Lqp/UxJcw21mhuSB97KkhjOKWs0=
 			</data>
 			<key>hash2</key>
 			<data>
-			Ims5GORhPbuFbumHOD6OXu/4NVbfIw45PsluQOZXNXE=
+			6dsNbwaZ90yDGCkAsXt029WW+U5TYvm58nZuyz4qeT0=
 			</data>
 		</dict>
 		<key>Resources/applet.icns</key>

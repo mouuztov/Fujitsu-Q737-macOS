@@ -21,7 +21,8 @@ Compatible with **macOS Monterey 12.x** and **macOS Ventura 13.x** (`x86_64`).
 ### 4. `FujitsuTabBar.app` — Resizable Virtual Keyboard & Floating Software Button Bar
 - Native Cocoa/AppKit floating non-activating **Virtual Keyboard** (adaptive Light/Dark Mode & Accent Color, S/M/L/100% width presets persisted in `NSUserDefaults`, sticky modifiers, `fn` F1–F12 layer).
 - **Floating Software Button Bar** with resizable button sizes (S/M/L/XL), horizontal scroll arrows (`‹ ›`), native macOS Volume & Brightness HUD media keys, Screen Rotation (`0°/90°/180°/270°`), Mission Control, Spotlight, Screenshot, and Lock Screen.
-- **Auto-Rotate** driven by `IntelISH.kext` (supports optional `~/.fujitsutabbar_rot` calibration: `invert`, `flip`).
+- **Auto-Rotate (Zero-Fork Anti-Beachball)** driven by `IntelISH.kext` via native `fujitsu_daemon` (direct IOKit reads, zero Python/ioreg subprocesses per tick, supports optional `~/.fujitsutabbar_rot` calibration: `invert`, `flip`).
+- **Wacom Pen Side Buttons (`056a:51ae`)** via `IOHIDManager` in `fujitsu_daemon` (Barrel Switch 1 & 2 remappable from the menu bar to Right Click, Undo `⌘Z`, or Toggle Keyboard).
 - **Auto-Swap Mac OSK** (`AssistiveControl`) on Lock Screen / Unlock.
 - Physical Fujitsu button (`F18`) listener + LaunchAgent auto-start.
 
