@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleGetInfoString</key>
+	<string>1.1, Sierra Wireless EM7430 WWAN Codeless Injector for macOS Ventura</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.fujitsu.driver.EM7430WWAN</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>EM7430_WWAN</string>
+	<key>CFBundlePackageType</key>
+	<string>KEXT</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleVersion</key>
+	<string>1.1</string>
+	<key>IOKitPersonalities</key>
+	<dict>
+		<key>0x1199/0x9077 Sierra Wireless EM7430 WWAN</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>com.apple.driver.AppleUSBHostMergeProperties</string>
+			<key>IOClass</key>
+			<string>AppleUSBHostMergeProperties</string>
+			<key>IOProviderClass</key>
+			<string>IOUSBHostDevice</string>
+			<key>IOProviderMergeProperties</key>
+			<dict>
+				<key>DeviceModemOverrides</key>
+				<dict>
+					<key>AccessPointName</key>
+					<string>Obtain From Service Provider</string>
+					<key>ConnectionPersonality</key>
+					<string>Sierra GSM Personality</string>
+					<key>ConnectionScript</key>
+					<string>Generic GPRS.ccl</string>
+					<key>DeviceContextID</key>
+					<string>1</string>
+					<key>DeviceModel</key>
+					<string>GPRS (GSM/3G)</string>
+					<key>DeviceVendor</key>
+					<string>Sierra Wireless</string>
+				</dict>
+				<key>DevicePPPOverrides</key>
+				<dict>
+					<key>LCPMTU</key>
+					<integer>1450</integer>
+				</dict>
+				<key>InfoCommands</key>
+				<dict>
+					<key>ATCommands</key>
+					<dict>
+						<key>DirectoryNumber</key>
+						<string>+cnum</string>
+						<key>IMEI</key>
+						<string>+cgsn</string>
+						<key>IMSI</key>
+						<string>+cimi</string>
+						<key>Manufacturer</key>
+						<string>+cgmi</string>
+						<key>Model</key>
+						<string>+cgmm</string>
+						<key>ModemSW</key>
+						<string>+cgmr</string>
+						<key>Serial#</key>
+						<string>+gsn</string>
+					</dict>
+					<key>HiddenProperties</key>
+					<dict>
+						<key>CommandPortBaseName</key>
+						<string>wwan</string>
+						<key>ControlPortBaseName</key>
+						<string>wwan</string>
+						<key>DataPortBaseName</key>
+						<string>wwan</string>
+						<key>StatusType</key>
+						<string>CellPhoneGSM</string>
+					</dict>
+				</dict>
+				<key>Initializing</key>
+				<true/>
+				<key>InterfaceMapping</key>
+				<dict>
+					<key>3</key>
+					<dict>
+						<key>name</key>
+						<string>wwan</string>
+					</dict>
+				</dict>
+				<key>WWAN</key>
+				<true/>
+			</dict>
+			<key>bcdDevice</key>
+			<integer>6</integer>
+			<key>idProduct</key>
+			<integer>36983</integer>
+			<key>idVendor</key>
+			<integer>4505</integer>
+		</dict>
+	</dict>
+	<key>OSBundleRequired</key>
+	<string>Safe Boot</string>
+</dict>
+</plist>
